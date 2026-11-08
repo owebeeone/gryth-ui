@@ -1,0 +1,15 @@
+[project]
+name = "gryth-ui"
+branch = "main"
+remote = "origin"
+tag_prefix = "v"
+github_repo = "owebeeone/gryth-ui"
+
+[npm]
+manifest = "package.json"
+
+[release]
+checks = [["node", "scripts/check-release.mjs"]]
+exact_checks = [["node", "scripts/check-release.mjs"]]
+commit_message = "chore(release): gryth-ui {version}"
+github_notes = "Gryth UI {tag}. Source release for the Gryth desktop and plugins."
