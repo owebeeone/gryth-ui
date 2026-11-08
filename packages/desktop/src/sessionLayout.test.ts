@@ -80,6 +80,23 @@ describe('SS-03/04/08 session layout contract', () => {
     expect(page.state().sidebarWidth).toBe(320);
     expect(page.writes.at(-1)).toHaveProperty('sidebar.width', 320);
   });
+  it('accepts a remote return to an earlier locally written value', async () => {
+    const page = fixture(document(200));
+    await page.ready();
+    page.change({ sidebarWidth: 300 }); page.tick();
+    page.remote(document(400));
+    page.remote(document(300));
+    expect(page.state().sidebarWidth).toBe(300);
+    expect(page.writes).toHaveLength(1);
+  });
+  it('recovers a pending document even when the ordinary cache was not written', async () => {
+    const rows = new Map<string, string>();
+    rows.set(sessionLayoutKey('gyld', 'owner', 'desk') + '.pendingDoc', JSON.stringify(document(330)));
+    const page = fixture(document(200), undefined, false, rows);
+    expect(page.state().sidebarWidth).toBe(330);
+    await page.ready();
+    expect(page.writes.at(-1)).toHaveProperty('sidebar.width', 330);
+  });
   it('cancels a stale pending write when a remote desk arrives', async () => {
     const page = fixture(document(200));
     await page.ready();

@@ -106,10 +106,21 @@ export function startSessionLayout(ports: DeskPorts, options: SessionLayoutOptio
     }
     return true;
   }
-  const cachedEdit = marked('.pending') && seedFrom(cached, entry) !== null;
-  const restored = cachedEdit ? apply(cached) : apply(zone.get()) || apply(initial);
-  if (cachedEdit) {
+  const pendingCache = store === null ? null : readStoredLayout(store, key + '.pendingDoc');
+  const cachedEdit = seedFrom(pendingCache, entry) !== null ? pendingCache
+    : marked('.pending') && seedFrom(cached, entry) !== null ? cached : null;
+  const restored = cachedEdit !== null ? apply(cachedEdit) : apply(zone.get()) || apply(initial);
+  if (cachedEdit !== null) {
     pending = snapshot();
+  }
+
+  function clearPending(): void {
+    try {
+      store?.removeItem(key + '.pendingDoc');
+    } catch {
+      // Cache failure does not prevent a mounted zone write.
+    }
+    mark('.pending', false);
   }
 
   function write(doc: DeskDocument): void {
@@ -117,7 +128,8 @@ export function startSessionLayout(ports: DeskPorts, options: SessionLayoutOptio
     zone.write(doc);
   }
   const release = zone.watch(() => {
-    if (JSON.stringify(zone.get()) === lastWritten) { return; }
+    if (JSON.stringify(zone.get()) === lastWritten) { lastWritten = undefined; return; }
+    lastWritten = undefined;
     // Replay may deliver an older document before its promise settles. An
     // explicit unsynced gesture is kept until replay succeeds and it can write.
     if (!ready && pending !== undefined) { return; }
@@ -128,7 +140,7 @@ export function startSessionLayout(ports: DeskPorts, options: SessionLayoutOptio
     cancel = undefined;
     pending = undefined;
     remember(snapshot());
-    mark('.pending', false);
+    clearPending();
     mark('.seeded', true);
   });
   function changed(): void {
@@ -142,8 +154,10 @@ export function startSessionLayout(ports: DeskPorts, options: SessionLayoutOptio
     }
     baseline = next;
     pending = doc;
+    if (store !== null) {
+      writeStoredLayout(store, key + '.pendingDoc', doc);
+    }
     remember(doc);
-    mark('.pending', true);
     cancel?.();
     cancel = schedule(() => {
       cancel = undefined;
@@ -151,7 +165,7 @@ export function startSessionLayout(ports: DeskPorts, options: SessionLayoutOptio
         const value = pending;
         pending = undefined;
         write(value);
-        mark('.pending', false);
+        clearPending();
         mark('.seeded', true);
       }
     }, 300);
@@ -168,7 +182,7 @@ export function startSessionLayout(ports: DeskPorts, options: SessionLayoutOptio
     if (edit !== undefined) {
       apply(edit);
       write(edit);
-      mark('.pending', false);
+      clearPending();
     } else if (!remote && !marked('.seeded')) {
       write(snapshot());
     }

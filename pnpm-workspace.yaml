@@ -25,5 +25,5 @@ packages:
 overrides:
   "@owebeeone/grip-core": "workspace:*"
   "@owebeeone/grip-react": "workspace:*"
-  "@owebeeone/glial-runtime": "workspace:*"
+  "@owebeeone/glial-runtime": "workspace:@owebeeone/glial@*"
   "@owebeeone/glade-decl": "workspace:*"

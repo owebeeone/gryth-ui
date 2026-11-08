@@ -179,7 +179,10 @@ export class ResponsiveController extends BaseTap {
       axis === 'row' ? this.family.minimumPaneWidth ?? 180 : this.family.minimumPaneHeight ?? 140, zoom);
   }
   pointerMove(e: PanelPointer): void { if (this.snapshot) { this.drag?.move(e, this.snapshot); } }
-  pointerUp(e: PanelPointer): void { this.drag?.end(e); }
+  pointerUp(e: PanelPointer): void {
+    if (this.drag instanceof PanelDrag) { this.drag.end(e, this.snapshot ?? undefined); }
+    else { this.drag?.end(e); }
+  }
   cancelDrag(): void {
     const drag = this.drag; this.drag = undefined;
     drag?.cancel(); this.preview = undefined; this.dragPreview = undefined; this.resizePreview = undefined;

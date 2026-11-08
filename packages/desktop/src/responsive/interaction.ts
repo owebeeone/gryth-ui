@@ -29,14 +29,15 @@ export class PanelDrag {
       if (x < rect.x || y < rect.y || x > rect.x + rect.w || y > rect.y + rect.h) { continue; }
       const placement = placementAt(rect, x, y);
       const own = state.arrangement.groups[group].includes(this.tab);
-      if (!placement.fits(rect, state.family) || (own && (placement === PanelPlacement.merge || state.arrangement.groups[group].length < 2))) { break; }
+      if (!this.actions.canEditGroup(group) || !placement.fits(rect, state.family) || (own && (placement === PanelPlacement.merge || state.arrangement.groups[group].length < 2))) { break; }
       this.target = { group, placement };
       this.actions.showPreview(placement.preview(rect), { ...ghost, destination: placement.label }); return;
     }
     this.actions.showPreview(undefined, ghost);
   }
-  end(e: PanelPointer): void {
+  end(e: PanelPointer, state?: ResponsiveSnapshot): void {
     if (e.pointerId !== this.start.pointerId) { return; }
+    if (state) { this.move(e, state); }
     if (this.capture.finish() && this.moved && this.target) {
       this.actions.move(this.tab, this.target.group, this.target.placement);
     }
@@ -64,6 +65,7 @@ export class SplitDrag {
   }
   end(e: PanelPointer): void {
     if (e.pointerId !== this.start.pointerId) { return; }
+    if (this.weights) { this.move(e); }
     if (this.capture.finish() && this.weights) { this.actions.resize(this.interior, this.index, ...this.weights); }
     this.actions.cancelDrag();
   }
