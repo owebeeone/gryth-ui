@@ -1,5 +1,17 @@
 # Release Process
 
+Gryth releases the complete UI source repository; its internal desktop and
+plugin packages are private workspace packages. Release checks clone pinned
+GWZ source members into a disposable workspace and read the pinned Glade and
+Wyred development checkouts. Set `GRYTH_RELEASE_WORKSPACE` to the absolute GWZ
+root before running Gearu. The source tuple and required reference checkouts
+are recorded in `scripts/check-release.mjs`.
+
+In a GWZ workspace, stage and commit with GWZ and publish the workspace with
+one workspace-wide `gwz push`. Gearu's subsequent `--push --github-release`
+publishes the exact Gryth branch and immutable release tag. The user's
+accepted release risks are in `dev-docs/GrythReleaseReview-AcceptedRisks.md`.
+
 <!-- gearu:release:start -->
 ## Gearu Release Process
 
