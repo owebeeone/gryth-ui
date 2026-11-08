@@ -18,6 +18,12 @@ export class PanelDrag {
     const box = this.canvas.getBoundingClientRect();
     const x = (e.clientX - box.left) * this.canvas.offsetWidth / box.width;
     const y = (e.clientY - box.top) * this.canvas.offsetHeight / box.height;
+    const origin = [...state.rects].find(([group]) => state.arrangement.groups[group].includes(this.tab))?.[1];
+    const scale = origin ? Math.min(140 / origin.w, 90 / origin.h, 1) : 1;
+    const w = origin ? Math.max(70, origin.w * scale) : 120;
+    const h = origin ? Math.max(50, origin.h * scale) : 70;
+    const ghost = { tab: this.tab, x: Math.max(0, Math.min(this.canvas.offsetWidth - w, x + 12)),
+      y: Math.max(0, Math.min(this.canvas.offsetHeight - h, y + 12)), w, h };
     this.target = undefined;
     for (const [group, rect] of state.rects) {
       if (x < rect.x || y < rect.y || x > rect.x + rect.w || y > rect.y + rect.h) { continue; }
@@ -25,9 +31,9 @@ export class PanelDrag {
       const own = state.arrangement.groups[group].includes(this.tab);
       if (!placement.fits(rect, state.family) || (own && (placement === PanelPlacement.merge || state.arrangement.groups[group].length < 2))) { break; }
       this.target = { group, placement };
-      this.actions.showPreview(placement.preview(rect)); return;
+      this.actions.showPreview(placement.preview(rect), { ...ghost, destination: placement.label }); return;
     }
-    this.actions.showPreview();
+    this.actions.showPreview(undefined, ghost);
   }
   end(e: PanelPointer): void {
     if (e.pointerId !== this.start.pointerId) { return; }

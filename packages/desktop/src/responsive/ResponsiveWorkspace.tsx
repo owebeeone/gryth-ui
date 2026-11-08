@@ -168,6 +168,11 @@ export default function ResponsiveWorkspace() {
       </div>
     </>}
     {state.preview && <div className="responsive-drop-preview" style={{ left: state.preview.x, top: state.preview.y, width: state.preview.w, height: state.preview.h }} aria-label="Panel drop preview" />}
+    {state.dragPreview && <div className={`responsive-drag-silhouette${state.dragPreview.destination ? ' valid' : ''}`} aria-hidden="true"
+      style={{ left: state.dragPreview.x, top: state.dragPreview.y, width: state.dragPreview.w, height: state.dragPreview.h }}>
+      <div className="responsive-drag-title">{label(state.dragPreview.tab)}</div>
+      <div className="responsive-drag-status">{state.dragPreview.destination ?? 'No drop here'}</div>
+    </div>}
     {state.menu && <div className="responsive-menu" role="dialog" aria-label={`Move or split ${label(state.menu)}`}>
       <strong>{label(state.menu)}</strong><button aria-label="Close panel actions" onClick={() => actions.showMenu()}>×</button>
       {[...rects].map(([group, rect], i) => <fieldset key={group}><legend>{label(arrangement.selected[group])} · group {i + 1}</legend>

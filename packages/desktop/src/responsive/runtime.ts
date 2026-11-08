@@ -10,6 +10,7 @@ import { chooseVariant, fittedArrangement, initialArrangement, readArrangement, 
 
 export const RESPONSIVE_LAYOUT = defineGrip<ResponsiveSnapshot | null>('Desktop.Responsive.Layout', null);
 export const RESPONSIVE_ACTIONS = defineGrip<ResponsiveController | null>('Desktop.Responsive.Actions', null);
+export interface PanelDragPreview { tab: string; x: number; y: number; w: number; h: number; destination?: string }
 export interface ResponsiveSnapshot {
   variant: LayoutVariant;
   arrangement: Arrangement;
@@ -20,6 +21,7 @@ export interface ResponsiveSnapshot {
   menu?: string;
   overflowGroup?: string;
   preview?: Rect;
+  dragPreview?: PanelDragPreview;
 }
 interface Ports {
   windows: { get(): WindowRecord[]; update(fn: (w: WindowRecord[]) => WindowRecord[]): void };
@@ -38,6 +40,7 @@ export class ResponsiveController extends BaseTap {
   private menu?: string;
   private overflowGroup?: string;
   private preview?: Rect;
+  private dragPreview?: PanelDragPreview;
   private drag?: PanelDrag | SplitDrag;
   private resizePreview?: Arrangement;
   private readOnly = false;
@@ -120,7 +123,7 @@ export class ResponsiveController extends BaseTap {
     const fitted = fittedArrangement(this.resizePreview ?? a, size.w, size.h, this.family, this.focused);
     this.snapshot = { variant: nextVariant, arrangement: fitted,
       rects: areaRects(fitted.tree, { x: 0, y: 0, w: size.w, h: size.h }), views: this.views,
-      focused: this.focused, family: this.family, menu: this.menu, overflowGroup: this.overflowGroup, preview: this.preview };
+      focused: this.focused, family: this.family, menu: this.menu, overflowGroup: this.overflowGroup, preview: this.preview, dragPreview: this.dragPreview };
     if (changed) { this.save(); }
     this.publish(new Map<Grip<unknown>, unknown>([[RESPONSIVE_LAYOUT, this.snapshot], [RESPONSIVE_ACTIONS, this]]), opts?.destContext);
   }
@@ -148,7 +151,7 @@ export class ResponsiveController extends BaseTap {
   }
   showMenu(id?: string): void { this.overflowGroup = undefined; this.menu = id; this.produce(); }
   showViews(group?: string): void { this.menu = undefined; this.overflowGroup = group; this.produce(); }
-  showPreview(rect?: Rect): void { this.preview = rect; this.produce(); }
+  showPreview(rect?: Rect, dragPreview?: PanelDragPreview): void { this.preview = rect; this.dragPreview = dragPreview; this.produce(); }
   move(id: string, target: string, placement: PanelPlacement): void {
     const r = this.snapshot?.rects.get(target);
     const a = this.profiles[this.key];
@@ -179,7 +182,7 @@ export class ResponsiveController extends BaseTap {
   pointerUp(e: PanelPointer): void { this.drag?.end(e); }
   cancelDrag(): void {
     const drag = this.drag; this.drag = undefined;
-    drag?.cancel(); this.preview = undefined; this.resizePreview = undefined;
+    drag?.cancel(); this.preview = undefined; this.dragPreview = undefined; this.resizePreview = undefined;
     if (drag) { this.produce(); }
   }
   previewResize(interior: string, index: number, a: number, b: number): void {

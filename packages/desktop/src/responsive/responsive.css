@@ -16,6 +16,10 @@
 .responsive-splitter:hover, .responsive-splitter:focus-visible { background: #3679d055; }
 .responsive-empty { padding: 12px; opacity: .7; }
 .responsive-drop-preview { position: absolute; pointer-events: none; z-index: 6; background: #3679d044; border: 3px solid #3679d0; box-sizing: border-box; }
+.responsive-drag-silhouette { position: absolute; z-index: 7; pointer-events: none; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border: 2px dashed #a75739; border-radius: 5px; background: var(--surface, Canvas); color: var(--text, CanvasText); box-shadow: 0 4px 12px #0006; opacity: .92; font-size: 12px; }
+.responsive-drag-silhouette.valid { border: 2px solid #3679d0; }
+.responsive-drag-title { padding: 4px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; background: #708ab82b; }
+.responsive-drag-status { padding: 4px 6px; overflow: hidden; font-size: 11px; }
 .responsive-menu { position: absolute; z-index: 10; inset: 42px 8px auto auto; max-width: min(440px, calc(100% - 16px)); max-height: calc(100% - 50px); overflow: auto; padding: 12px; background: var(--surface, Canvas); color: var(--text, CanvasText); border: 1px solid #888; border-radius: 6px; box-shadow: 0 4px 18px #0004; }
 .responsive-menu fieldset { margin-block: 8px; }
 .responsive-menu button { min-height: 36px; margin: 2px; }

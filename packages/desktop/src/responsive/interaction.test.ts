@@ -24,11 +24,26 @@ it('previews the same edge split as the menu and commits only once on release', 
   const actions = { move, showPreview, cancelDrag: () => drag.cancel() } as unknown as ResponsiveController;
   const drag = new PanelDrag(actions, 'a', pointer(1, 400), el, el);
   drag.move(pointer(1, 790), state);
-  expect(showPreview).toHaveBeenCalledWith({ x: 400, y: 0, w: 400, h: 600 });
+  expect(showPreview).toHaveBeenCalledWith({ x: 400, y: 0, w: 400, h: 600 }, expect.objectContaining({ tab: 'a', destination: 'Split right' }));
   expect(move).not.toHaveBeenCalled();
   drag.end(pointer(1, 790));
   expect(move).toHaveBeenCalledOnce();
   expect(Object.values(result.groups)).toEqual(Object.values(PanelPlacement.right.apply(arrangement, 'a', 'main').groups));
+});
+it('tracks the panel over unavailable space and previews a valid tab join', () => {
+  const el = canvas();
+  const split = PanelPlacement.right.apply(arrangement, 'b', 'main');
+  const splitState = { ...state, arrangement: split, rects: areaRects(split.tree, { x: 0, y: 0, w: 800, h: 600 }) };
+  const showPreview = vi.fn(), move = vi.fn();
+  const actions = { move, showPreview, cancelDrag: () => drag.cancel() } as unknown as ResponsiveController;
+  const drag = new PanelDrag(actions, 'a', pointer(1, 100), el, el);
+  drag.move(pointer(1, 200), splitState);
+  expect(showPreview).toHaveBeenLastCalledWith(undefined, expect.objectContaining({ tab: 'a', x: 212, y: 312 }));
+  drag.move(pointer(1, 600), splitState);
+  expect(showPreview).toHaveBeenLastCalledWith(expect.objectContaining({ x: 400, w: 400 }), expect.objectContaining({ tab: 'a', destination: 'Join tabs' }));
+  drag.end(pointer(1, 600));
+  expect(move).toHaveBeenCalledOnce();
+  expect(move.mock.calls[0][2]).toBe(PanelPlacement.merge);
 });
 it('cancels panel movement on a second pointer, capture loss, blur or coordinate change', () => {
   for (const cancel of [
