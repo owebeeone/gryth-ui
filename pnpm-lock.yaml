@@ -118,8 +118,8 @@ importers:
         specifier: workspace:*
         version: link:../glade-decl-ts
       '@owebeeone/taut-shape':
-        specifier: ^0.9.1
-        version: 0.9.2
+        specifier: 0.12.0
+        version: 0.12.0
     devDependencies:
       '@owebeeone/grip-core':
         specifier: workspace:*
@@ -138,10 +138,6 @@ importers:
         version: 2.1.9(@types/node@22.20.1)(jsdom@26.1.0)
 
   ../grip-core:
-    dependencies:
-      '@owebeeone/glade-decl':
-        specifier: workspace:*
-        version: link:../glade-decl-ts
     devDependencies:
       '@types/node':
         specifier: ^24.10.1
@@ -1045,8 +1041,8 @@ packages:
   '@owebeeone/glade-chat@file:../../glade-wz/glade-chat':
     resolution: {directory: ../../glade-wz/glade-chat, type: directory}
 
-  '@owebeeone/taut-shape@0.9.2':
-    resolution: {integrity: sha512-HEnJK1NL0TXsMwmma7iNS5mmlp0qXFaMIUoiI98wxlNLKRahXDpjMPhoVmeWPpKAtqazyjfNAXhdoukNciyfVQ==}
+  '@owebeeone/taut-shape@0.12.0':
+    resolution: {integrity: sha512-fxKHXIQD9xidtTfp8eTxjGBtYXyDh4LMQWGFgVm6tD7SPxTyJRhLxCk8f9+9153inlqeRefh3jEVXBry/j5L1g==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -3258,7 +3254,7 @@ snapshots:
       '@owebeeone/glade-decl': link:../glade-decl-ts
       '@owebeeone/glial-runtime': link:../glial
 
-  '@owebeeone/taut-shape@0.9.2': {}
+  '@owebeeone/taut-shape@0.12.0': {}
 
   '@pkgjs/parseargs@0.11.0':
     optional: true
