@@ -15,7 +15,7 @@ const dependencies = [
   ['grip-react', '2a42485c95a40d81f527db5f246cb5c6d8b579c0'],
   ['glade-decl-ts', 'f1b7492f3a970a8af25415356c3fb62db40c4a15'],
   ['glial', '6a9a9e216629ccdd6b57aa0c66436d5fa7e0e654'],
-  ['taut-shape-ts', '79d3899b91af843b2295d089c82f6547ef97fde8'],
+  ['taut-shape-ts', 'b729933da5561ddc152cdcc92b4c10e0aa701976'],
 ];
 const external = [
   ['glade-wz/glade-chat', '9238d21f6a36597e0e72a2cd8aa9fab9597ad73e'],
