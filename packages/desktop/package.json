@@ -11,6 +11,7 @@
   },
   "peerDependencies": {
     "@owebeeone/grip-react": "*",
-    "react": "*"
+    "react": "*",
+    "react-dom": "*"
   }
 }

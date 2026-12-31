@@ -810,3 +810,10 @@ span.side-group-label { cursor: default; }
 @keyframes tk-seg-out {
   to { left: var(--sx); width: var(--sw); }
 }
+
+.gryth-popout svg { display: block; margin: auto; }
+.gryth-popup-error {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 10px; padding: 12px; color: var(--text); background: var(--panel);
+}
+.gryth-popup-error { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); z-index: 999; }

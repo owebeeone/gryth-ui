@@ -1,3 +1,5 @@
+import { closeTab } from './ops';
+import { PopoutTap } from './popouts';
 import { registerResponsive } from './responsive/runtime';
 import type { LayoutFamily } from './responsive/model';
 import { BaseTap, createAtomValueTap, type Grip, type GripContext, type Grok } from '@owebeeone/grip-react';
@@ -450,6 +452,8 @@ function startPersistence(
   return persistence;
 }
 
+const popoutTaps = new WeakMap<Grok, PopoutTap>();
+
 export function registerDesktopTaps(grok: Grok, setup?: DesktopSetup) {
   grok.registerTap(ApplicationSidebarTap);
   grok.registerTap(DebugSidebarTap);
@@ -470,6 +474,14 @@ export function registerDesktopTaps(grok: Grok, setup?: DesktopSetup) {
   grok.registerTap(SidebarOpenTap);
   grok.registerTap(SidebarWidthTap);
   grok.registerTap(WindowMenuTap);
+  const popup = popoutTaps.get(grok) ?? new PopoutTap(setup?.entry ?? DEFAULT_ENTRY, id => {
+    DesktopWindowsTap.update(list => {
+      const frame = list.find(w => w.tabs.some(tab => tab.id === id));
+      return frame ? closeTab(list, frame.id, id) : list;
+    });
+  });
+  popoutTaps.set(grok, popup);
+  grok.registerTap(popup);
   grok.registerTap(DesktopOverviewTap);
   grok.registerTap(DeskSlideTap);
   grok.registerTap(AreaMenuTap);

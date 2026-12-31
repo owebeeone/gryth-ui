@@ -139,6 +139,27 @@ export function placementAt(rect: Rect, x: number, y: number): PanelPlacement {
   if (rect.y + rect.h - y < band) { return PanelPlacement.below; }
   return PanelPlacement.merge;
 }
+/** Hide detached tabs only in the projection. Their saved homes survive docking. */
+export function dockedArrangement(a: Arrangement, out?: ReadonlySet<string>): Arrangement {
+  if (!out?.size) { return a; }
+  const groups = { ...a.groups };
+  const selected = { ...a.selected };
+  let tree = a.tree;
+  for (const [group, ids] of Object.entries(a.groups)) {
+    const remaining = ids.filter(id => !out.has(id));
+    if (remaining.length === ids.length) { continue; }
+    if (!remaining.length) {
+      tree = closeArea(tree, group);
+      delete groups[group];
+      delete selected[group];
+    } else {
+      groups[group] = remaining;
+      if (out.has(selected[group])) { selected[group] = remaining[0]; }
+    }
+  }
+  return { tree, groups, selected };
+}
+
 /** Presentation fallback only: saved topology remains untouched. */
 export function fittedArrangement(a: Arrangement, width: number, height: number, family: LayoutFamily, focused?: string): Arrangement {
   const rects = areaRects(a.tree, { x: 0, y: 0, w: width, h: height });

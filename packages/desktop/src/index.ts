@@ -6,6 +6,7 @@ import './desktop.css';
 export { default as Desktop } from './Desktop';
 export { registerDesktopTaps, type DeskTool, type DesktopSetup } from './taps.desktop';
 export * from './grips.desktop';
+export { POPOUT_ACTIONS, POPOUT_TABS } from './popouts';
 export * from './themes';
 export * from './ops';
 export * from './ticker';

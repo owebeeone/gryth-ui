@@ -102,6 +102,7 @@ export default function TickerStrip({ win, width, height, bleed, from }: {
         return (
           <button
             key={t.id}
+            data-menu-tab={t.id}
             className={`tk-seg${isActive ? ' active' : ''}`}
             title={labelOf(t.facet)}
             style={{

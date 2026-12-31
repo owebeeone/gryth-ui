@@ -1,8 +1,8 @@
 import type { MouseEvent } from 'react';
 import { useGrip } from '@owebeeone/grip-react';
-import { GRYTH_READ_ONLY, PLUGIN_REGISTRY, allTools, grok } from '@grythjs/plugin-api';
+import { GRYTH_READ_ONLY, PLUGIN_REGISTRY, allTools } from '@grythjs/plugin-api';
 import {
-  DESKTOP_ATTENTION, DESKTOP_WINDOWS, DESKTOP_WINDOWS_TAP, DESKTOP_FOCUSED_TAP,
+  DESKTOP_ATTENTION, DESKTOP_WINDOWS_TAP, DESKTOP_FOCUSED_TAP,
   WINDOW_DRAG_TAP, WINDOW_MENU_TAP, DESKTOP_FONT_SCALE,
   type WindowRecord,
 } from './grips.desktop';
@@ -13,8 +13,8 @@ import {
 import TickerStrip from './TickerStrip';
 import { canvasOrigin } from './tickerDom';
 import { resolveTool } from './facets';
-import { tabContextFor, wireTabSource, unwireTab } from './tabContexts';
-import { ToolBody } from './ToolBody';
+import { HostedTool, PopoutButton } from './Popout';
+import { POPOUT_TABS } from './popouts';
 
 // Overview presentation handed down by the desktop: a placement transform
 // for members of the grid, dimming for non-members (App Exposé), and the
@@ -31,8 +31,9 @@ export interface WindowOverview {
 // EFFECTIVE geometry (docked windows render at their area's rect; the
 // record's own geometry stays the float memory).
 
-export default function Window({ win, rect, z, focused, dropTarget, overview, deskAnim }: {
+export default function Window({ win, hidden, rect, z, focused, dropTarget, overview, deskAnim }: {
   win: WindowRecord;
+  hidden?: boolean;
   rect: Rect;
   /** This frame's place in the z-order (ops.frameStack): the document order
    *  is the frame id, because a frame that MOVED in the document would be
@@ -43,7 +44,6 @@ export default function Window({ win, rect, z, focused, dropTarget, overview, de
   overview: WindowOverview | null;
   deskAnim: string | null;
 }) {
-  const windows = useGrip(DESKTOP_WINDOWS) ?? [];
   const cue = useGrip(DESKTOP_ATTENTION);
   const attention = cue?.frameId === win.id ? cue.stamp : undefined;
   const windowsTap = useGrip(DESKTOP_WINDOWS_TAP);
@@ -56,29 +56,16 @@ export default function Window({ win, rect, z, focused, dropTarget, overview, de
   const readOnly = useGrip(GRYTH_READ_ONLY) ?? false;
   // tool resolution enumerates registry DATA — the chrome imports no plugin
   const defs = allTools(useGrip(PLUGIN_REGISTRY));
-  const active = win.tabs.find((t) => t.id === win.activeTab) ?? win.tabs[0];
+  const popped = useGrip(POPOUT_TABS);
+  const local = win.tabs.filter(tab => !popped?.has(tab.id));
+  const active = local.find(t => t.id === win.activeTab) ?? local[0] ?? win.tabs[0];
   const activeDef = resolveTool(defs, active.facet);
-  // the tab's CHROME-HELD context: lifetime = the tab record's, so
-  // instance state survives unmount/remount (desktop switch, minimize)
-  const tabCtx = tabContextFor(grok, active.id, activeDef, active.params);
-  // WIRE: a sink tab makes its source's context a parent, so it resolves
-  // what the source publishes (the explorer→viewer live link). Idempotent.
-  // No source (e.g. after pinning) → drop any stale wire.
-  if (active.source) {
-    const srcTab = windows.flatMap((w) => w.tabs).find((t) => t.id === active.source);
-    if (srcTab) {
-      const srcCtx = tabContextFor(grok, srcTab.id, resolveTool(defs, srcTab.facet), srcTab.params);
-      wireTabSource(active.id, active.source, srcCtx);
-    }
-  } else {
-    unwireTab(active.id);
-  }
   const docked = !!win.dock;
-  const compact = docked && win.tabs.length === 1 && activeDef.compactChrome !== false;
+  const compact = docked && local.length === 1 && activeDef.compactChrome !== false;
 
   // The ticker strip fills the titlebar minus the chrome reserve; its
   // segment widths are solved purely from that width (see ticker.ts).
-  const RESERVE = 90 + fontScale * 4; // dock/id chip + controls + paddings
+  const RESERVE = 122 + fontScale * 4; // dock/id chip + controls + paddings
   const stripW = Math.max(40, rect.w - RESERVE);
 
   const raise = () => {
@@ -110,6 +97,7 @@ export default function Window({ win, rect, z, focused, dropTarget, overview, de
     const origin = canvasOrigin(e);
     menuTap?.set({
       frameId: win.id,
+      tabId: (e.target as HTMLElement).closest<HTMLElement>('[data-menu-tab]')?.dataset.menuTab ?? active.id,
       x: (e.clientX - origin.left) / origin.zoom,
       y: (e.clientY - origin.top) / origin.zoom,
     });
@@ -120,9 +108,10 @@ export default function Window({ win, rect, z, focused, dropTarget, overview, de
     if (readOnly) {
       return;
     }
-    const next = closeTab(windows, win.id, active.id);
-    windowsTap?.set(next);
-    if (!next.some((w) => w.id === win.id)) focusedTap?.set(next[next.length - 1]?.id ?? null);
+    if (!windowsTap) { return; }
+    const next = closeTab(windowsTap.get(), win.id, active.id);
+    windowsTap.set(next);
+    if (!next.some((w) => w.id === win.id)) { focusedTap?.set(next[next.length - 1]?.id ?? null); }
   };
 
   const place = overview?.placement;
@@ -140,12 +129,13 @@ export default function Window({ win, rect, z, focused, dropTarget, overview, de
       aria-label={activeDef.label}
       className={`gwin${compact ? ' compact-chrome' : ''}${focused ? ' focused' : ''}${dropTarget ? ' drop-target' : ''}${docked ? ' docked' : ''}${attention === undefined ? '' : ' attention'}${overview ? (place ? ' overview' : ' overview dimmed') : ''}${deskAnim ? ` desk-${deskAnim}` : ''}`}
       style={{
+        display: hidden || !local.length ? 'none' : undefined,
         left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: z,
         transform: place
           ? `translate(${place.x - rect.x}px, ${place.y - rect.y}px) scale(${place.scale})`
           : undefined,
       }}
-      onMouseDown={raise}
+      onMouseDown={event => { if ((event.target as Node).ownerDocument === document) { raise(); } }}
       onMouseDownCapture={overview ? (e) => { e.stopPropagation(); if (place) overview.onPick(); } : undefined}
       onContextMenuCapture={overview ? (e) => { e.stopPropagation(); e.preventDefault(); } : undefined}
     >
@@ -155,10 +145,10 @@ export default function Window({ win, rect, z, focused, dropTarget, overview, de
         onContextMenu={openMenu}
       >
         {compact ? <button className="gwin-panel-menu" aria-label={`${activeDef.label} panel actions`}
-          title="Drag to move panel; right-click for panel actions" onClick={openMenu}>⠿</button> : win.tabs.length === 1 ? (
+          title="Drag to move panel; right-click for panel actions" onClick={openMenu}>⠿</button> : local.length === 1 ? (
           <span className="gwin-title">{activeDef.label}</span>
         ) : (
-          <TickerStrip win={win} width={stripW} height={24} bleed={false} />
+          <TickerStrip win={{ ...win, tabs: local, activeTab: active.id }} width={stripW} height={24} bleed={false} />
         )}
         {!compact && win.sticky && <span className="gwin-sticky" title="Visible on all desktops">◎</span>}
         {!compact && <span className="gwin-id">{win.dock ? win.dock.area : win.id}</span>}
@@ -171,12 +161,15 @@ export default function Window({ win, rect, z, focused, dropTarget, overview, de
               onClick={() => windowsTap?.update((list) => minimizeWindow(list, win.id, true))}
             >–</button>
           )}
+          <PopoutButton id={active.id} label={activeDef.label} />
           <button title="Close tab" disabled={readOnly} aria-label={`Close ${activeDef.label}`} onMouseDown={(e) => e.stopPropagation()} onClick={close}>×</button>
         </span>
       </header>
-      <div className="gwin-body" {...anchors}>
-        <ToolBody grok={grok} context={tabCtx} def={activeDef} tabId={active.id} params={active.params} />
-      </div>
+      {win.tabs.filter(t => t === active || popped?.has(t.id)).map(tab =>
+        <div key={tab.id} className="gwin-body" hidden={tab !== active} {...anchors}
+          data-gryth-tab={tab.id} data-gryth-tool={tab.facet}>
+          <HostedTool tab={tab} />
+        </div>)}
       {!docked && !readOnly && (
         <div className="gwin-resize" onMouseDown={(e) => { e.stopPropagation(); startFrameDrag(e, 'resize'); }} />
       )}

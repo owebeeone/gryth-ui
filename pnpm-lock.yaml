@@ -215,6 +215,9 @@ importers:
       react:
         specifier: '*'
         version: 19.2.7
+      react-dom:
+        specifier: '*'
+        version: 19.2.7(react@19.2.7)
 
   packages/glade:
     dependencies:

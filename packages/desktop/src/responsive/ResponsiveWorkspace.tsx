@@ -1,25 +1,13 @@
 import { useGrip } from '@owebeeone/grip-react';
-import { allTools, grok, GRYTH_READ_ONLY, PLUGIN_REGISTRY } from '@grythjs/plugin-api';
-import { DESKTOP_WINDOWS, type LayoutNode, type TabRecord } from '../grips.desktop';
+import { allTools, GRYTH_READ_ONLY, PLUGIN_REGISTRY } from '@grythjs/plugin-api';
+import { DESKTOP_WINDOWS, type LayoutNode } from '../grips.desktop';
 import { areaRects, type Rect } from '../ops';
 import { resolveTool } from '../facets';
-import { tabContextFor, wireTabSource, unwireTab } from '../tabContexts';
-import { ToolBody } from '../ToolBody';
+import { HostedTool, PopoutButton } from '../Popout';
 import { PanelPlacement } from './model';
 import { RESPONSIVE_ACTIONS, RESPONSIVE_LAYOUT } from './runtime';
 import './responsive.css';
 
-function ViewBody({ tab }: { tab: TabRecord }) {
-  const windows = useGrip(DESKTOP_WINDOWS) ?? [];
-  const defs = allTools(useGrip(PLUGIN_REGISTRY));
-  const def = resolveTool(defs, tab.facet);
-  const context = tabContextFor(grok, tab.id, def, tab.params);
-  const source = windows.flatMap(w => w.tabs).find(t => t.id === tab.source);
-  if (source) {
-    wireTabSource(tab.id, source.id, tabContextFor(grok, source.id, resolveTool(defs, source.facet), source.params));
-  } else { unwireTab(tab.id); }
-  return <ToolBody grok={grok} context={context} def={def} tabId={tab.id} params={tab.params} />;
-}
 interface Splitter { id: string; index: number; axis: 'row' | 'column'; a: number; b: number; span: number; rect: Rect }
 function splitters(node: LayoutNode, rect: Rect): Splitter[] {
   if (!node.children || !node.direction) { return []; }
@@ -80,7 +68,7 @@ export default function ResponsiveWorkspace() {
     {[...rects].map(([group, rect]) => {
       const ids = arrangement.groups[group];
       const selected = arrangement.selected[group];
-      const maxTabs = Math.max(1, Math.floor((rect.w - 160) / 110));
+      const maxTabs = Math.max(1, Math.floor((rect.w - 194) / 110));
       const shown = ids.slice(0, maxTabs);
       if (selected && !shown.includes(selected)) { shown[shown.length - 1] = selected; }
       return <section key={group} className={`responsive-group${ids.includes(state.focused ?? '') ? ' focused' : ''}`}
@@ -96,6 +84,7 @@ export default function ResponsiveWorkspace() {
           }}>
             {shown.map(id => <button key={id} id={`responsive-tab-${id}`} role="tab" aria-selected={id === selected}
               aria-controls={`responsive-body-${id}`} tabIndex={id === selected ? 0 : -1}
+              onContextMenu={event => { event.preventDefault(); actions.showMenu(id); }}
               title={label(id)} data-movable={!readOnly || undefined}
               onPointerDown={e => {
                 if (readOnly || !e.isPrimary || e.button !== 0) { return; }
@@ -112,6 +101,7 @@ export default function ResponsiveWorkspace() {
             aria-label="More views" title="More views" aria-haspopup="menu" aria-expanded={overflow === group}
             aria-controls={overflow === group ? 'responsive-view-list' : undefined}
             onClick={() => actions.showViews(overflow === group ? undefined : group)}>⋯</button>}
+          {selected && <PopoutButton id={selected} label={label(selected)} />}
           <button disabled={!selected} aria-label={`${label(selected)} panel actions`} title="Move, split or reset layout" onClick={() => actions.showMenu(state.menu === selected ? undefined : selected)}>⋮</button>
           <button disabled={readOnly || !selected} aria-label={`Close ${label(selected)}`} title="Close view" onClick={() => actions.close(selected)}>×</button>
         </header>
@@ -127,9 +117,10 @@ export default function ResponsiveWorkspace() {
         aria-labelledby={placement ? `responsive-tab-${tab.id}` : undefined} aria-label={label(tab.id)}
         className="responsive-body gwin-body" hidden={!placement} inert={!placement}
         data-gryth-tab={tab.id} data-gryth-tool={tab.facet} data-gryth-window={frame}
-        onFocusCapture={() => actions.select(tab.id)} onPointerDownCapture={() => actions.select(tab.id)}
+        onFocusCapture={e => { if (e.target.ownerDocument === document) { actions.select(tab.id); } }}
+        onPointerDownCapture={e => { if ((e.target as Node).ownerDocument === document) { actions.select(tab.id); } }}
         style={r ? { left: r.x + 3, top: r.y + 40, width: Math.max(0, r.w - 6), height: Math.max(0, r.h - 43) } : undefined}>
-        <ViewBody tab={tab} />
+        <HostedTool tab={tab} />
       </div>;
     })}
     {!readOnly && extent.size > 1 && splitters(arrangement.tree, { x: 0, y: 0, w: width, h: height }).map(s => <div
@@ -178,6 +169,7 @@ export default function ResponsiveWorkspace() {
       <div className="responsive-drag-status">{state.dragPreview.destination ?? 'No drop here'}</div>
     </div>}
     {state.menu && <div className="responsive-menu" role="dialog" aria-label={`Move or split ${label(state.menu)}`}>
+      <PopoutButton menu id={state.menu} label={label(state.menu)} done={() => actions.showMenu()} />
       <strong>{label(state.menu)}</strong><button aria-label="Close panel actions" onClick={() => actions.showMenu()}>×</button>
       {[...rects].map(([group, rect], i) => <fieldset key={group}><legend>{label(arrangement.selected[group])} · group {i + 1}</legend>
         {PanelPlacement.all.map((p, index) => <button key={index} disabled={readOnly || !p.fits(rect, state.family)

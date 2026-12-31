@@ -1,3 +1,4 @@
+import { POPOUT_TABS } from '../popouts';
 import { BaseTap, type Grip, type GripContext, type Grok } from '@owebeeone/grip-react';
 import { defineGrip, PLUGIN_REGISTRY, GRYTH_READ_ONLY, allTools } from '@grythjs/plugin-api';
 import { CANVAS_SIZE, DESKTOP_CURRENT, DESKTOP_FOCUSED, DESKTOP_WINDOWS, type WindowRecord, type FoundationDef } from '../grips.desktop';
@@ -5,7 +6,7 @@ import { areaRects, closeTab, setSplitSizes, type Rect } from '../ops';
 import { toolRoles } from '../facets';
 import { PanelDrag, SplitDrag, type PanelPointer } from './interaction';
 import { cancelPointerInteractions } from '../pointerInteraction';
-import { chooseVariant, fittedArrangement, initialArrangement, readArrangement, reconcile, selectView, viewsOn,
+import { chooseVariant, dockedArrangement, fittedArrangement, initialArrangement, readArrangement, reconcile, selectView, viewsOn,
   LayoutVariant, PanelPlacement, type Arrangement, type LayoutFamily, type ViewRecord } from './model';
 
 export const RESPONSIVE_LAYOUT = defineGrip<ResponsiveSnapshot | null>('Desktop.Responsive.Layout', null);
@@ -48,7 +49,7 @@ export class ResponsiveController extends BaseTap {
   private views: ViewRecord[] = [];
   private storageKey: string;
   constructor(readonly family: LayoutFamily, entry: string, private ports: Ports, private oldPreset?: FoundationDef) {
-    super({ provides: [RESPONSIVE_LAYOUT, RESPONSIVE_ACTIONS], homeParamGrips: [CANVAS_SIZE, DESKTOP_CURRENT, DESKTOP_FOCUSED, DESKTOP_WINDOWS, PLUGIN_REGISTRY, GRYTH_READ_ONLY] });
+    super({ provides: [RESPONSIVE_LAYOUT, RESPONSIVE_ACTIONS], homeParamGrips: [POPOUT_TABS, CANVAS_SIZE, DESKTOP_CURRENT, DESKTOP_FOCUSED, DESKTOP_WINDOWS, PLUGIN_REGISTRY, GRYTH_READ_ONLY] });
     this.storageKey = `gryth.responsive.v1:${encodeURIComponent(entry)}:${encodeURIComponent(family.id)}`;
     try {
       const data = JSON.parse(globalThis.localStorage?.getItem(this.storageKey) ?? 'null');
@@ -120,9 +121,10 @@ export class ResponsiveController extends BaseTap {
     if (!this.views.some(v => v.id === this.focused)) { this.focused = undefined; }
     if (key !== this.key && this.focused) { a = selectView(a, this.focused); }
     this.variant = nextVariant; this.key = key; this.profiles[key] = a;
-    const fitted = fittedArrangement(this.resizePreview ?? a, size.w, size.h, this.family, this.focused);
+    const docked = dockedArrangement(this.resizePreview ?? a, this.value(POPOUT_TABS));
+    const fitted = fittedArrangement(docked, size.w, size.h, this.family, this.focused);
     this.snapshot = { variant: nextVariant, arrangement: fitted,
-      rects: areaRects(fitted.tree, { x: 0, y: 0, w: size.w, h: size.h }), views: this.views,
+      rects: !Object.keys(docked.groups).length ? new Map() : areaRects(fitted.tree, { x: 0, y: 0, w: size.w, h: size.h }), views: this.views,
       focused: this.focused, family: this.family, menu: this.menu, overflowGroup: this.overflowGroup, preview: this.preview, dragPreview: this.dragPreview };
     if (changed) { this.save(); }
     this.publish(new Map<Grip<unknown>, unknown>([[RESPONSIVE_LAYOUT, this.snapshot], [RESPONSIVE_ACTIONS, this]]), opts?.destContext);

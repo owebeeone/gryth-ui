@@ -1,3 +1,5 @@
+import { PopoutButton, PopoutNotice } from './Popout';
+import { POPOUT_TABS } from './popouts';
 import ResponsiveWorkspace from './responsive/ResponsiveWorkspace';
 import { RESPONSIVE_ACTIONS } from './responsive/runtime';
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
@@ -181,7 +183,19 @@ export default function Desktop() {
 
   // Effective geometry: foundations maximized, docked frames at their area
   // rect, floaters at their own record geometry.
-  const placed = placeWindows(windows, canvas);
+  const popped = useGrip(POPOUT_TABS);
+  const away = (w: WindowRecord) => !w.foundation && w.tabs.length > 0 && w.tabs.every(t => popped?.has(t.id));
+  const projected = popped?.size ? windows.map(w => {
+    if (!w.foundation) { return w; }
+    let layout = w.foundation.layout;
+    for (const frame of windows) {
+      if (frame.dock?.foundation === w.id && away(frame)) {
+        layout = closeArea(layout, frame.dock.area);
+      }
+    }
+    return { ...w, foundation: { ...w.foundation, layout } };
+  }) : windows;
+  const placed = placeWindows(projected, canvas);
   const placedById = new Map(placed.map((w) => [w.id, w]));
   const rectOf = (w: WindowRecord) => {
     const p = placedById.get(w.id) ?? w;
@@ -190,14 +204,15 @@ export default function Desktop() {
 
   const visible = windows.filter((w) => isOnDesktop(hostOf(windows, w), current));
   const shown = visible.filter((w) => !w.minimized);
-  const shownFoundations = shown.filter((w) => w.foundation);
-  const shownFrames = shown.filter((w) => !w.foundation);
+  const shownFoundations = shown.filter((w) => w.foundation).map(w => projected.find(p => p.id === w.id) ?? w);
+  const shownFrames = shown.filter((w) => !w.foundation && !away(w));
   // `shownFrames` is the Z-order; `stack` splits it into the order the frames
   // are RENDERED in (their ids, which never move, so a raise never re-inserts
   // a frame's node and no scrolled tool inside one is snapped back to the
   // top) and the z each one wears. See ops.frameStack.
   const stack = frameStack(shownFrames);
   const menuFrame = menu ? windows.find((w) => w.id === menu.frameId) : undefined;
+  const menuTab = menuFrame?.tabs.find(t => t.id === (menu?.tabId ?? menuFrame.activeTab));
   const areaMenuFoundation = areaMenu ? windows.find((w) => w.id === areaMenu.foundationId) : undefined;
 
   // Overview placements: presentation-only grid over the shown frames
@@ -283,6 +298,10 @@ export default function Desktop() {
       return !w.minimized && isOnDesktop(host, slide.from) && !isOnDesktop(host, slide.to);
     })
     : [];
+
+  // A detached tool must stay in the same keyed frame across desktop slides.
+  const retained = popped?.size ? windows.filter(w => !w.foundation && !shownFrames.includes(w) &&
+    !exiting.includes(w) && w.tabs.some(t => popped.has(t.id))) : [];
 
   // Drag handlers read CURRENT atom state via the tap handles, never the
   // render closure — a real mouse can move+release inside one notification
@@ -787,18 +806,18 @@ export default function Desktop() {
             a frame is dragged over the sidebar, and the panning layer inside
             here is wider than the canvas, so it needs a box that never does. */}
         <div className="desktop-wallpaper" style={wallpaperStyle} aria-hidden="true" />
+        <PopoutNotice />
         {responsive ? <ResponsiveWorkspace /> : <>
-        {exiting.map((w) => (
-          <Window key={w.id} win={w} rect={rectOf(w)} z={0} focused={false} dropTarget={false} overview={null} deskAnim={deskAnimFor(w)} />
-        ))}
+
         {shownFoundations.map((w) => (
           <FoundationWindow key={w.id} win={w} rect={rectOf(w)} />
         ))}
         {/* The frames' own stacking layer, in a document order that never
             moves: the z-order is the z-index inside it (ops.frameStack). */}
         <div className="gwin-layer">
-          {stack.order.map((w) => (
+          {[...stack.order, ...exiting, ...retained].map((w) => (
             <Window
+              hidden={retained.includes(w)}
               key={w.id}
               win={w}
               rect={rectOf(w)}
@@ -885,6 +904,8 @@ export default function Desktop() {
           <>
             <div className="menu-backdrop" onMouseDown={() => menuTap?.set(null)} />
             <div className="win-menu" style={{ left: menu.x, top: menu.y }}>
+              {menuTab && <PopoutButton menu id={menuTab.id} label={resolveTool(defs,menuTab.facet).label}
+                done={() => menuTap?.set(null)} />}
               {menuFrame.dock && (
                 <>
                   <button onClick={() => { windowsTap?.update((l) => undockWindow(l, menuFrame.id)); menuTap?.set(null); }}>

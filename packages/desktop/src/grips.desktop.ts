@@ -266,6 +266,7 @@ export const TICKER_BLEED_TAP = defineGrip<AtomTapHandle<TickerBleed | null>>('D
 
 // Instance scope: titlebar context menu (canvas coords), null when closed.
 export interface WindowMenu {
+  tabId?: string;
   frameId: string;
   x: number;
   y: number;
