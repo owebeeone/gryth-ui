@@ -67,3 +67,16 @@ describe('responsive projection independent of the host', () => {
     expect(viewsOn([{ ...frame, minimized: true }], 2)).toEqual([]);
   });
 });
+
+it('reclaims a closed split, including stale vacancies, without losing sibling tabs', () => {
+  const base = initialArrangement(two, views, {});
+  const split = PanelPlacement.right.apply(base, 'c', 'edit');
+  const expected = initialArrangement(two, views.slice(0, 2), {});
+  expect(reconcile(split, two, views.slice(0, 2), {})).toEqual(expected);
+  const vacancy = structuredClone(split);
+  const leaf = Object.keys(vacancy.groups).find(key => vacancy.groups[key].includes('c'))!;
+  vacancy.groups[leaf] = [];
+  vacancy.selected[leaf] = '';
+  expect(reconcile(vacancy, two, views.slice(0, 2), {})).toEqual(expected);
+  expect(reconcile(split, two, views, {})).toEqual(split);
+});

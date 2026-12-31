@@ -89,3 +89,24 @@ it('keeps splitter movement provisional and respects minimum widths', () => {
   cancelPointerInteractions(); drag.end(pointer(1, 799));
   expect(resize).not.toHaveBeenCalled();
 });
+
+it('selects on tap but drags an inactive tab without selecting it first', () => {
+  const el = canvas(), select = vi.fn(), move = vi.fn();
+  const actions = { select, move, showPreview: vi.fn(), canEditGroup: () => true,
+    cancelDrag: () => drag.cancel() } as unknown as ResponsiveController;
+  let drag = new PanelDrag(actions, 'b', pointer(1, 350), el, el);
+  drag.end(pointer(1, 353), state);
+  expect(select).toHaveBeenCalledWith('b');
+  expect(move).not.toHaveBeenCalled();
+  select.mockClear();
+  drag = new PanelDrag(actions, 'b', pointer(1, 350), el, el);
+  drag.move(pointer(1, 790), state);
+  drag.end(pointer(1, 790), state);
+  expect(move).toHaveBeenCalledWith('b', 'main', PanelPlacement.right);
+  expect(select).not.toHaveBeenCalled();
+  drag = new PanelDrag(actions, 'b', pointer(1, 350), el, el);
+  drag.move(pointer(1, 750), state);
+  drag.end(pointer(1, 350), state);
+  expect(move).toHaveBeenCalledOnce();
+  expect(select).not.toHaveBeenCalled();
+});

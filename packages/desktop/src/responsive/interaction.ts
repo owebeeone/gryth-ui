@@ -38,8 +38,9 @@ export class PanelDrag {
   end(e: PanelPointer, state?: ResponsiveSnapshot): void {
     if (e.pointerId !== this.start.pointerId) { return; }
     if (state) { this.move(e, state); }
-    if (this.capture.finish() && this.moved && this.target) {
-      this.actions.move(this.tab, this.target.group, this.target.placement);
+    if (this.capture.finish()) {
+      if (!this.moved) { this.actions.select(this.tab); }
+      else if (this.target) { this.actions.move(this.tab, this.target.group, this.target.placement); }
     }
     this.actions.cancelDrag();
   }

@@ -169,7 +169,7 @@ export class ResponsiveController extends BaseTap {
   }
   startDrag(id: string, e: PanelPointer, element: Element, canvas: HTMLElement): void {
     if (this.readOnly) { return; }
-    this.cancelDrag(); this.select(id);
+    this.cancelDrag();
     this.drag = new PanelDrag(this, id, e, element, canvas);
   }
   startResize(e: PanelPointer, element: Element, interior: string, index: number, axis: 'row' | 'column', a: number, b: number, span: number, zoom: number): void {

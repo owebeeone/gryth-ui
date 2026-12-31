@@ -73,7 +73,20 @@ export function reconcile(saved: Arrangement, variant: LayoutVariant, views: Vie
     const preferred = variant.preferredTools.map(tool => views.find(v => v.facet === tool && ids.includes(v.id))?.id).find(Boolean);
     selected[leaf] = ids.includes(saved.selected[leaf]) ? saved.selected[leaf] : preferred ?? ids[0] ?? '';
   }
-  return { tree: saved.tree, groups, selected };
+  // Remove obsolete user splits, including vacancies from older saved layouts.
+  // Keep declared docking destinations available when their tools reopen.
+  const homes = areaRects(variant.foundation.layout, { x: 0, y: 0, w: 1, h: 1 });
+  let tree = saved.tree;
+  let remaining = leaves.length;
+  for (const leaf of leaves) {
+    if (remaining > 1 && !groups[leaf].length && !homes.has(leaf)) {
+      tree = closeArea(tree, leaf);
+      delete groups[leaf];
+      delete selected[leaf];
+      remaining--;
+    }
+  }
+  return { tree, groups, selected };
 }
 export function selectView(a: Arrangement, id: string): Arrangement {
   const group = Object.keys(a.groups).find(g => a.groups[g].includes(id));

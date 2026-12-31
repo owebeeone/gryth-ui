@@ -86,12 +86,6 @@ export default function ResponsiveWorkspace() {
       return <section key={group} className={`responsive-group${ids.includes(state.focused ?? '') ? ' focused' : ''}`}
         aria-label={`${label(selected)} view group`} style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
         <header className="responsive-header">
-          <button className="responsive-handle" disabled={readOnly || !selected} aria-label={`Move ${label(selected)}`} title="Drag to move or split"
-            onPointerDown={e => {
-              if (e.button !== 0) { return; }
-              e.preventDefault();
-              actions.startDrag(selected, e, e.currentTarget, e.currentTarget.closest<HTMLElement>('.responsive-workspace')!);
-            }}>⠿</button>
           <div role="tablist" aria-label="Views" className="responsive-tabs" onKeyDown={e => {
             if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || !ids.length) { return; }
             e.preventDefault();
@@ -102,7 +96,17 @@ export default function ResponsiveWorkspace() {
           }}>
             {shown.map(id => <button key={id} id={`responsive-tab-${id}`} role="tab" aria-selected={id === selected}
               aria-controls={`responsive-body-${id}`} tabIndex={id === selected ? 0 : -1}
-              title={label(id)} onClick={() => actions.select(id)}>{label(id)}</button>)}
+              title={label(id)} data-movable={!readOnly || undefined}
+              onPointerDown={e => {
+                if (readOnly || !e.isPrimary || e.button !== 0) { return; }
+                const workspace = e.currentTarget.closest<HTMLElement>('.responsive-workspace');
+                if (workspace) { actions.startDrag(id, e, e.currentTarget, workspace); }
+              }}
+              onClick={e => {
+                // Pointer release already resolved the gesture. Keyboard and
+                // assistive clicks still need native button activation.
+                if (readOnly || e.detail === 0) { actions.select(id); }
+              }}>{label(id)}</button>)}
           </div>
           {ids.length > shown.length && <button className="responsive-more" id={`responsive-more-${group}`}
             aria-label="More views" title="More views" aria-haspopup="menu" aria-expanded={overflow === group}

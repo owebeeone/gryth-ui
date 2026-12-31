@@ -4,7 +4,8 @@
 .responsive-header { height: 36px; display: flex; align-items: stretch; gap: 2px; padding: 0 2px; min-width: 0; }
 .responsive-header button { min-width: 30px; min-height: 34px; color: inherit; background: transparent; border: 0; border-radius: 3px; font: inherit; }
 .responsive-header button:hover { background: #8883; }
-.responsive-handle { touch-action: none; cursor: grab; }
+.responsive-tabs button[data-movable] { touch-action: none; user-select: none; cursor: grab; }
+.responsive-tabs button[data-movable]:active { cursor: grabbing; }
 .responsive-tabs { display: flex; flex: 1; min-width: 0; overflow: hidden; }
 .responsive-tabs button { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 8px; }
 .responsive-tabs button[aria-selected=true] { background: #708ab82b; border-bottom: 3px solid var(--accent, #3679d0); font-weight: bold; }
