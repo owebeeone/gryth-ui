@@ -47,6 +47,8 @@ function prepare(child: Window, desktop: HTMLElement, slot: Slot, title: string,
   const base = doc.createElement('base');
   base.href = document.baseURI;
   doc.head.append(base);
+  const viewport = document.head.querySelector('meta[name="viewport"]');
+  if (viewport) { doc.head.append(doc.importNode(viewport, true)); }
   const root = doc.createElement('div');
   root.id = 'root';
   const shell = doc.createElement('div');
@@ -61,7 +63,9 @@ function prepare(child: Window, desktop: HTMLElement, slot: Slot, title: string,
   body.className = 'gwin-body';
   body.style.cssText = 'position:relative;min-height:0;flex:1;overflow:auto';
   root.style.cssText = 'height:100dvh;width:100%;overflow:hidden';
-  doc.body.style.cssText = 'margin:0;overflow:hidden';
+  // Let the app own page scrolling. A clipping body would capture the
+  // sticky root and scroll its controls offscreen on mobile browsers.
+  doc.body.style.margin = '0';
   doc.body.append(root);
   root.append(shell);
   shell.append(bar, body);

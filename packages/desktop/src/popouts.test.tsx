@@ -28,6 +28,10 @@ it('keeps the same plugin, handles blocked opens, distinguishes Dock back from c
   registerDesktopTaps(grok,{entry:'popouts',tools:[{toolId:'count'},{toolId:'second'}],
     responsive:{id:'test',variants:[variant]}});
   CanvasSizeTap.set({w:1000,h:700});
+  const viewport = document.createElement('meta');
+  viewport.name = 'viewport';
+  viewport.content = 'width=device-width, initial-scale=1';
+  document.head.append(viewport);
   const parent = document.createElement('div');
   parent.className = 'desktop';
   const frame = document.createElement('iframe');
@@ -52,6 +56,8 @@ it('keeps the same plugin, handles blocked opens, distinguishes Dock back from c
     expect(find('.counter')).toBe(count);
     await open();
     expect(child.document.querySelector('.counter')).toBe(count);
+    expect(child.document.querySelector('meta[name="viewport"]')?.getAttribute('content')).toBe(viewport.content);
+    expect(child.document.body.style.overflow).toBe('');
     expect(tab()).toBeNull();
     expect(find('[role=tab][title=Second]').getAttribute('aria-selected')).toBe('true');
     await step(()=>count.click());
@@ -82,6 +88,6 @@ it('keeps the same plugin, handles blocked opens, distinguishes Dock back from c
   } finally {
     await step(()=>root.unmount());
     vi.restoreAllMocks();
-    parent.remove(); frame.remove(); vi.unstubAllGlobals();
+    viewport.remove(); parent.remove(); frame.remove(); vi.unstubAllGlobals();
   }
 });
